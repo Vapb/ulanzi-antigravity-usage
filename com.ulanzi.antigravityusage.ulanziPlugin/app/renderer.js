@@ -706,14 +706,30 @@ const PALETTES = {
   },
 };
 
-function drawProgressBar(surface, x, y, w, h, pct, levelState) {
+function drawProgressBar(surface, x, y, w, h, pct, levelState, warnBelow = 30, criticalBelow = 10) {
   const pal = PALETTES[levelState] || PALETTES.normal;
   const r = h / 2;
   surface.fillRoundedRect(x, y, w, h, r, pal.track, pal.track, 1);
+
   if (pct !== null && pct !== undefined && pct > 0) {
     const clamped = clamp(pct, 0, 100);
-    const fillW = Math.max(h, (w * clamped) / 100);
-    surface.fillRoundedRectHGrad(x, y, Math.min(w, fillW), h, r, pal.accent, pal.accentEnd, 1);
+    const fillW = Math.max(3, (w * clamped) / 100);
+    surface.fillRoundedRectHGrad(x, y, Math.min(w, fillW), h, Math.min(r, fillW / 2), pal.accent, pal.accentEnd, 1);
+  }
+
+  // Draw threshold markers on the bar: | --| ----| --------| (Critical % and Warn %)
+  const markers = [
+    { pct: criticalBelow, color: "#F87171" },
+    { pct: warnBelow, color: "#FBBF24" },
+  ];
+
+  for (const m of markers) {
+    if (!Number.isFinite(m.pct) || m.pct <= 2 || m.pct >= 98) continue;
+    const mx = x + (w * m.pct) / 100;
+    // Dark separator groove so the tick stands out cleanly even over a bright filled bar
+    surface.fillRoundedRect(mx - 2, y - 0.5, 4, h + 1, 1.5, "#090E18", "#090E18", 0.82);
+    // Crisp colored tick extending slightly above and below the bar
+    surface.fillRoundedRect(mx - 0.9, y - 2.5, 1.8, h + 5, 0.9, m.color, m.color, 0.95);
   }
 }
 
@@ -776,11 +792,11 @@ function renderUsageKeyCard(opts = {}) {
     overallState === "normal" ? 0.85 : 0.95
   );
 
-  // 2. Top Header Bar
+  // 2. Top Header Bar (succinct pool name only: GEMINI / CLAUDE)
   s.fillSparkle(24, 24, 8, cardPal.accent, 1);
-  drawText(s, `AGY·${poolLabel}`, 38, 17, 13, "#E2E8F0", {
-    weight: 0.16,
-    tracking: 0.13,
+  drawText(s, poolLabel, 40, 16.5, 14.5, "#E2E8F0", {
+    weight: 0.17,
+    tracking: 0.14,
   });
   s.fillCircle(W - 22, 24, 4.5, cardPal.accent, 1);
 
@@ -840,7 +856,7 @@ function renderUsageKeyCard(opts = {}) {
       weight: 0.17,
       tracking: 0.11,
     });
-    drawProgressBar(s, 18, 82, W - 36, 14, opts.primaryPct, pState);
+    drawProgressBar(s, 18, 82, W - 36, 14, opts.primaryPct, pState, warnBelow, criticalBelow);
 
     // --- BOTTOM: WEEKLY ---
     const wPal = PALETTES[wState];
@@ -859,7 +875,7 @@ function renderUsageKeyCard(opts = {}) {
       weight: 0.17,
       tracking: 0.11,
     });
-    drawProgressBar(s, 18, 148, W - 36, 14, opts.weeklyPct, wState);
+    drawProgressBar(s, 18, 148, W - 36, 14, opts.weeklyPct, wState, warnBelow, criticalBelow);
   } else {
     // Single Hero Mode ("primary" or "weekly")
     const isPrimary = displayMode === "primary";
@@ -879,7 +895,7 @@ function renderUsageKeyCard(opts = {}) {
       weight: 0.16,
       tracking: 0.1,
     });
-    drawProgressBar(s, 18, 132, W - 36, 16, pct, st);
+    drawProgressBar(s, 18, 132, W - 36, 16, pct, st, warnBelow, criticalBelow);
     if (reset) {
       drawText(s, `RESET ${reset}`, W / 2, 160, 12, "#94A3B8", {
         align: "center",
