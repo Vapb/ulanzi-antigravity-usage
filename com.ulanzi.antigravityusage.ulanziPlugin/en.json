@@ -1,0 +1,27 @@
+{
+  "Description": "Monitor Antigravity CLI primary (5h) and weekly limits on a Ulanzi key.",
+  "Name": "Antigravity",
+  "Actions": [
+    {
+      "Name": "Antigravity Usage",
+      "Tooltip": "Monitor Antigravity 5h and weekly quota limits"
+    }
+  ],
+  "Localization": {
+    "Model Pool": "Model Pool",
+    "Auto (Gemini)": "Auto (Gemini)",
+    "Gemini Pool": "Gemini Pool",
+    "Claude / External": "Claude / External",
+    "Lowest Remaining": "Lowest Remaining",
+    "Display": "Display",
+    "Primary + Weekly": "Primary (5h) + Weekly",
+    "Primary Only": "Primary (5h) Only",
+    "Weekly Only": "Weekly Only",
+    "Refresh Minutes": "Refresh (min)",
+    "Warn Below %": "Warn Below %",
+    "Critical Below %": "Critical Below %",
+    "CLI Path": "CLI Path",
+    "Refresh Now": "Refresh Key Now",
+    "How to use": "How to use: 1) Install Antigravity CLI (agy). 2) Run 'agy' once in terminal to authenticate. 3) Press the physical key anytime to force an instant quota refresh."
+  }
+}

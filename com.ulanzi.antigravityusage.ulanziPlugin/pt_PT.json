@@ -1,0 +1,27 @@
+{
+  "Description": "Monitore os limites de 5h (primário) e semanal do Antigravity CLI em uma tecla Ulanzi.",
+  "Name": "Antigravity",
+  "Actions": [
+    {
+      "Name": "Antigravity Usage",
+      "Tooltip": "Monitore as cotas de 5h e semanal do Antigravity na tecla do D200X"
+    }
+  ],
+  "Localization": {
+    "Model Pool": "Pool de Modelos",
+    "Auto (Gemini)": "Auto (Gemini)",
+    "Gemini Pool": "Pool Gemini",
+    "Claude / External": "Claude / Externos",
+    "Lowest Remaining": "Menor Cota Restante",
+    "Display": "Exibição",
+    "Primary + Weekly": "Primário (5h) + Semanal",
+    "Primary Only": "Apenas Primário (5h)",
+    "Weekly Only": "Apenas Semanal",
+    "Refresh Minutes": "Atualizar (min)",
+    "Warn Below %": "Alerta Abaixo %",
+    "Critical Below %": "Crítico Abaixo %",
+    "CLI Path": "Caminho agy",
+    "Refresh Now": "Atualizar Tecla Agora",
+    "How to use": "Como usar: 1) Instale o Antigravity CLI (agy). 2) Rode 'agy' uma vez no terminal para autenticar sua conta Google. 3) Aperte a tecla física no D200X a qualquer momento para atualizar na hora."
+  }
+}
