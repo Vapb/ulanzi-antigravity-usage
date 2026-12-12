@@ -1,0 +1,22 @@
+{
+  "name": "ulanzi-antigravity-usage",
+  "version": "1.0.0",
+  "description": "Monitor Google Antigravity CLI (agy) primary (5h) and weekly quota limits on a Ulanzi D200 / D200H / D200X / Dial key.",
+  "private": false,
+  "license": "MIT",
+  "scripts": {
+    "build:assets": "node scripts/generate-assets.js",
+    "test": "node scripts/verify-plugin.js"
+  },
+  "keywords": [
+    "ulanzi",
+    "ulanzi-studio",
+    "d200",
+    "d200h",
+    "d200x",
+    "antigravity",
+    "agy",
+    "stream-controller",
+    "quota-monitor"
+  ]
+}
