@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>com.ulanzi.ulanzideck.antigravityusage.monitor</title>
+  <style>
+    :root {
+      --bg: #2d2d2d;
+      --panel: #383838;
+      --border: #4a4a4a;
+      --text: #d8d8d8;
+      --muted: #9e9e9e;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      user-select: none;
+    }
+    .sdpi-wrapper {
+      padding: 8px 12px 16px;
+    }
+    .sdpi-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      min-height: 28px;
+    }
+    .sdpi-item-label {
+      flex: 0 0 98px;
+      text-align: right;
+      padding-right: 10px;
+      color: var(--muted);
+      font-weight: 500;
+      line-height: 1.25;
+    }
+    .sdpi-item-value {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .sdpi-item-value:focus {
+      border-color: var(--accent);
+    }
+    button.sdpi-item-value {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      padding: 6px 10px;
+      transition: background 0.15s ease;
+    }
+    button.sdpi-item-value:hover {
+      background: var(--accent-hover);
+    }
+    button.sdpi-item-value:active {
+      transform: translateY(1px);
+    }
+    .hint-box {
+      margin-top: 12px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sdpi-wrapper" id="pi-root">
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" data-localize="Display">Display</div>
+      <select class="sdpi-item-value" id="displayMode">
+        <option value="both" data-localize="Primary + Weekly">Primary (5h) + Weekly</option>
+        <option value="primary" data-localize="Primary Only">Primary (5h) Only</option>
+        <option value="weekly" data-localize="Weekly Only">Weekly Only</option>
+      </select>
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" data-localize="Model Pool">Model Pool</div>
+      <select class="sdpi-item-value" id="modelPool">
+        <option value="auto" data-localize="Auto (Gemini)">Auto (Gemini)</option>
+        <option value="gemini" data-localize="Gemini Pool">Gemini Pool</option>
+        <option value="claude" data-localize="Claude / External">Claude / External</option>
+        <option value="lowest" data-localize="Lowest Remaining">Lowest Remaining</option>
+      </select>
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" data-localize="Refresh Minutes">Refresh (min)</div>
+      <input class="sdpi-item-value" type="number" id="refreshMinutes" min="1" max="60" step="1" value="3" />
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" data-localize="Warn Below %">Warn Below %</div>
+      <input class="sdpi-item-value" type="number" id="warnBelow" min="1" max="95" step="1" value="30" />
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" data-localize="Critical Below %">Critical Below %</div>
+      <input class="sdpi-item-value" type="number" id="criticalBelow" min="1" max="90" step="1" value="10" />
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label" data-localize="CLI Path">CLI Path</div>
+      <input class="sdpi-item-value" type="text" id="cliPath" placeholder="Auto (agy)" />
+    </div>
+
+    <div class="sdpi-item">
+      <div class="sdpi-item-label"></div>
+      <button class="sdpi-item-value" type="button" id="refreshBtn" data-localize="Refresh Now">Refresh Key Now</button>
+    </div>
+
+    <div class="hint-box" id="howToUse" data-localize="How to use">
+      How to use: 1) Install Antigravity CLI (agy). 2) Run 'agy' once in terminal to authenticate. 3) Press the physical key anytime to force an instant quota refresh.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ACTION_UUID = "com.ulanzi.ulanzideck.antigravityusage.monitor";
+      const DEFAULTS = {
+        displayMode: "both",
+        modelPool: "auto",
+        refreshMinutes: 3,
+        warnBelow: 30,
+        criticalBelow: 10,
+        cliPath: ""
+      };
+
+      let ws = null;
+      let actionId = "";
+      let actionKey = "";
+      let currentSettings = Object.assign({}, DEFAULTS);
+
+      // Apply PT localization automatically if Ulanzi Studio or system locale is Portuguese
+      const PT_STRINGS = {
+        "Model Pool": "Pool de Modelos",
+        "Auto (Gemini)": "Auto (Gemini)",
+        "Gemini Pool": "Pool Gemini",
+        "Claude / External": "Claude / Externos",
+        "Lowest Remaining": "Menor Cota Restante",
+        "Display": "Exibição",
+        "Primary + Weekly": "Primário (5h) + Semanal",
+        "Primary Only": "Apenas Primário (5h)",
+        "Weekly Only": "Apenas Semanal",
+        "Refresh Minutes": "Atualizar (min)",
+        "Warn Below %": "Alerta Abaixo %",
+        "Critical Below %": "Crítico Abaixo %",
+        "CLI Path": "Caminho agy",
+        "Refresh Now": "Atualizar Tecla Agora",
+        "How to use": "Como usar: 1) Instale o Antigravity CLI (agy). 2) Rode 'agy' uma vez no terminal para autenticar sua conta Google. 3) Aperte a tecla física no D200X a qualquer momento para atualizar na hora."
+      };
+
+      function applyLocalization() {
+        const params = new URLSearchParams(window.location.search);
+        const lang = (params.get("language") || navigator.language || "en").toLowerCase();
+        if (lang.startsWith("pt")) {
+          document.querySelectorAll("[data-localize]").forEach((el) => {
+            const key = el.getAttribute("data-localize");
+            if (PT_STRINGS[key]) el.textContent = PT_STRINGS[key];
+          });
+        }
+      }
+
+      function populateForm(settings) {
+        currentSettings = Object.assign({}, DEFAULTS, settings || {});
+        document.getElementById("displayMode").value = currentSettings.displayMode || "both";
+        document.getElementById("modelPool").value = currentSettings.modelPool || "auto";
+        document.getElementById("refreshMinutes").value = currentSettings.refreshMinutes ?? 3;
+        document.getElementById("warnBelow").value = currentSettings.warnBelow ?? 30;
+        document.getElementById("criticalBelow").value = currentSettings.criticalBelow ?? 10;
+        document.getElementById("cliPath").value = currentSettings.cliPath || "";
+      }
+
+      function readForm(extra = {}) {
+        const refreshMinutes = Math.max(1, Math.min(60, parseInt(document.getElementById("refreshMinutes").value, 10) || 3));
+        const warnBelow = Math.max(1, Math.min(99, parseInt(document.getElementById("warnBelow").value, 10) || 30));
+        const criticalBelow = Math.max(1, Math.min(warnBelow, parseInt(document.getElementById("criticalBelow").value, 10) || 10));
+        return Object.assign({
+          displayMode: document.getElementById("displayMode").value,
+          modelPool: document.getElementById("modelPool").value,
+          refreshMinutes,
+          warnBelow,
+          criticalBelow,
+          cliPath: document.getElementById("cliPath").value.trim()
+        }, extra);
+      }
+
+      function pushSettings(extra = {}) {
+        currentSettings = readForm(extra);
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({
+          uuid: ACTION_UUID,
+          cmd: "paramfromplugin",
+          actionid: actionId,
+          key: actionKey,
+          param: currentSettings
+        }));
+      }
+
+      function initSocket() {
+        const params = new URLSearchParams(window.location.search);
+        const host = params.get("address") || "127.0.0.1";
+        const port = params.get("port") || "3906";
+
+        ws = new WebSocket("ws://" + host + ":" + port);
+        ws.addEventListener("open", () => {
+          ws.send(JSON.stringify({
+            uuid: ACTION_UUID,
+            cmd: "connected",
+            code: 0
+          }));
+        });
+
+        ws.addEventListener("message", (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (!msg) return;
+            if (msg.cmd === "paramfromapp" || msg.cmd === "add") {
+              if (msg.actionid !== undefined) actionId = msg.actionid;
+              if (msg.key !== undefined) actionKey = msg.key;
+              populateForm(msg.param || {});
+            }
+          } catch (e) {
+            console.error("Inspector message parse error:", e);
+          }
+        });
+      }
+
+      applyLocalization();
+      populateForm(DEFAULTS);
+
+      ["displayMode", "modelPool", "refreshMinutes", "warnBelow", "criticalBelow", "cliPath"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener("change", () => pushSettings());
+        if (el.tagName === "INPUT") {
+          let timer = null;
+          el.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => pushSettings(), 350);
+          });
+        }
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", () => {
+        pushSettings({ forceRefreshAt: Date.now() });
+      });
+
+      initSocket();
+    })();
+  </script>
+</body>
+</html>
