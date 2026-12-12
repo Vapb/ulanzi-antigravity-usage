@@ -173,6 +173,44 @@ class Surface {
     }
   }
 
+  fillClippedCapsuleHGrad(x, y, w, h, radius, fillRatio, colorLeft, colorRight, alpha = 1) {
+    const ratio = clamp(fillRatio, 0, 1);
+    if (w <= 0 || h <= 0 || ratio <= 0) return;
+    const r = Math.min(radius, w / 2, h / 2);
+    const [r1, g1, b1] = parseHex(colorLeft);
+    const [r2, g2, b2] = parseHex(colorRight || colorLeft);
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const hx = w / 2;
+    const hy = h / 2;
+    const fillEdge = x + w * ratio;
+
+    const minX = Math.max(0, Math.floor(x - 1));
+    const maxX = Math.min(this.width - 1, Math.ceil(fillEdge + 1));
+    const minY = Math.max(0, Math.floor(y - 1));
+    const maxY = Math.min(this.height - 1, Math.ceil(y + h + 1));
+
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const d = Surface.sdRoundedBox(px + 0.5, py + 0.5, cx, cy, hx, hy, r);
+        const covOuter = clamp(0.5 - d, 0, 1);
+        const covFill = ratio >= 1 ? 1 : clamp(fillEdge - px, 0, 1);
+        const cov = covOuter * covFill;
+        if (cov > 0) {
+          const t = clamp((px + 0.5 - x) / Math.max(1, w), 0, 1);
+          this.blendPixel(
+            px,
+            py,
+            lerp(r1, r2, t),
+            lerp(g1, g2, t),
+            lerp(b1, b2, t),
+            cov * alpha
+          );
+        }
+      }
+    }
+  }
+
   strokeRoundedRect(x, y, w, h, radius, thickness, color, alpha = 1) {
     const r = Math.min(radius, w / 2, h / 2);
     const [cr, cg, cb] = parseHex(color);
@@ -708,28 +746,34 @@ const PALETTES = {
 
 function drawProgressBar(surface, x, y, w, h, pct, levelState, warnBelow = 30, criticalBelow = 10) {
   const pal = PALETTES[levelState] || PALETTES.normal;
-  const r = h / 2;
-  surface.fillRoundedRect(x, y, w, h, r, pal.track, pal.track, 1);
+  const crit = clamp(Number.isFinite(criticalBelow) ? criticalBelow : 10, 3, 45);
+  const warn = clamp(Number.isFinite(warnBelow) ? warnBelow : 30, crit + 5, 85);
 
-  if (pct !== null && pct !== undefined && pct > 0) {
-    const clamped = clamp(pct, 0, 100);
-    const fillW = Math.max(3, (w * clamped) / 100);
-    surface.fillRoundedRectHGrad(x, y, Math.min(w, fillW), h, Math.min(r, fillW / 2), pal.accent, pal.accentEnd, 1);
-  }
+  // POC B · 3 Proportional Zones: | -- | ---- | -------- |
+  const gap = 4.5;
+  const usable = Math.max(20, w - gap * 2);
+  const raw1 = Math.max(0.12, crit / 100);
+  const raw2 = Math.max(0.20, (warn - crit) / 100);
+  const raw3 = Math.max(0.24, (100 - warn) / 100);
+  const weightSum = raw1 + raw2 + raw3;
 
-  // Draw threshold markers on the bar: | --| ----| --------| (Critical % and Warn %)
-  const markers = [
-    { pct: criticalBelow, color: "#F87171" },
-    { pct: warnBelow, color: "#FBBF24" },
+  const zones = [
+    { start: 0, end: crit, width: usable * (raw1 / weightSum), track: "#38151D", trackAlpha: 0.9 },
+    { start: crit, end: warn, width: usable * (raw2 / weightSum), track: "#33230F", trackAlpha: 0.9 },
+    { start: warn, end: 100, width: usable * (raw3 / weightSum), track: pal.track, trackAlpha: 1.0 },
   ];
 
-  for (const m of markers) {
-    if (!Number.isFinite(m.pct) || m.pct <= 2 || m.pct >= 98) continue;
-    const mx = x + (w * m.pct) / 100;
-    // Dark separator groove so the tick stands out cleanly even over a bright filled bar
-    surface.fillRoundedRect(mx - 2, y - 0.5, 4, h + 1, 1.5, "#090E18", "#090E18", 0.82);
-    // Crisp colored tick extending slightly above and below the bar
-    surface.fillRoundedRect(mx - 0.9, y - 2.5, 1.8, h + 5, 0.9, m.color, m.color, 0.95);
+  const rad = Math.min(5, h / 2);
+  const clampedPct = pct !== null && pct !== undefined ? clamp(pct, 0, 100) : 0;
+  let cx = x;
+
+  for (const z of zones) {
+    surface.fillRoundedRect(cx, y, z.width, h, rad, z.track, z.track, z.trackAlpha);
+    if (pct !== null && pct !== undefined && clampedPct > z.start) {
+      const frac = clamp((clampedPct - z.start) / Math.max(1, z.end - z.start), 0, 1);
+      surface.fillClippedCapsuleHGrad(cx, y, z.width, h, rad, frac, pal.accent, pal.accentEnd, 1);
+    }
+    cx += z.width + gap;
   }
 }
 
@@ -856,7 +900,7 @@ function renderUsageKeyCard(opts = {}) {
       weight: 0.17,
       tracking: 0.11,
     });
-    drawProgressBar(s, 18, 82, W - 36, 14, opts.primaryPct, pState, warnBelow, criticalBelow);
+    drawProgressBar(s, 16, 80, W - 32, 16, opts.primaryPct, pState, warnBelow, criticalBelow);
 
     // --- BOTTOM: WEEKLY ---
     const wPal = PALETTES[wState];
@@ -875,7 +919,7 @@ function renderUsageKeyCard(opts = {}) {
       weight: 0.17,
       tracking: 0.11,
     });
-    drawProgressBar(s, 18, 148, W - 36, 14, opts.weeklyPct, wState, warnBelow, criticalBelow);
+    drawProgressBar(s, 16, 147, W - 32, 16, opts.weeklyPct, wState, warnBelow, criticalBelow);
   } else {
     // Single Hero Mode ("primary" or "weekly")
     const isPrimary = displayMode === "primary";
@@ -895,7 +939,7 @@ function renderUsageKeyCard(opts = {}) {
       weight: 0.16,
       tracking: 0.1,
     });
-    drawProgressBar(s, 18, 132, W - 36, 16, pct, st, warnBelow, criticalBelow);
+    drawProgressBar(s, 16, 130, W - 32, 18, pct, st, warnBelow, criticalBelow);
     if (reset) {
       drawText(s, `RESET ${reset}`, W / 2, 160, 12, "#94A3B8", {
         align: "center",
