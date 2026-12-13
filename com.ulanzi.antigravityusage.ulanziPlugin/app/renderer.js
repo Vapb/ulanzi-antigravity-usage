@@ -952,87 +952,6 @@ function renderUsageKeyCard(opts = {}) {
 }
 
 /**
- * Render the 392x196 Ulanzi D200X Wide 2x1 LCD Card
- */
-function renderWideUsageKeyCard(opts = {}) {
-  const W = 392;
-  const H = 196;
-  const s = new Surface(W, H);
-
-  const warnBelow = Number.isFinite(opts.warnBelow) ? opts.warnBelow : 30;
-  const criticalBelow = Number.isFinite(opts.criticalBelow) ? opts.criticalBelow : 10;
-  const displayMode = opts.displayMode || "both";
-  const poolLabel = (opts.poolLabel || "GEMINI").toUpperCase();
-
-  const pState = getLevelState(opts.primaryPct, warnBelow, criticalBelow);
-  const wState = getLevelState(opts.weeklyPct, warnBelow, criticalBelow);
-
-  let overallState = "normal";
-  if (opts.status && opts.status !== "ok") {
-    overallState = opts.status === "error" || opts.status === "no_cli" ? "warn" : "unknown";
-  } else {
-    const activeStates =
-      displayMode === "primary"
-        ? [pState]
-        : displayMode === "weekly"
-        ? [wState]
-        : [pState, wState];
-    if (activeStates.includes("critical")) overallState = "critical";
-    else if (activeStates.includes("warn")) overallState = "warn";
-    else if (activeStates.every((st) => st === "unknown")) overallState = "unknown";
-  }
-
-  const cardPal = PALETTES[overallState];
-
-  s.fillRoundedRect(2, 2, W - 4, H - 4, 28, cardPal.bgTop, cardPal.bgBottom, 1);
-  const borderWidth = overallState === "critical" ? 3.5 : overallState === "warn" ? 2.5 : 1.5;
-  s.strokeRoundedRect(
-    3,
-    3,
-    W - 6,
-    H - 6,
-    27,
-    borderWidth,
-    cardPal.border,
-    overallState === "normal" ? 0.85 : 0.95
-  );
-
-  s.fillSparkle(26, 24, 8, cardPal.accent, 1);
-  drawText(s, poolLabel, 42, 16.5, 15, "#E2E8F0", {
-    weight: 0.17,
-    tracking: 0.14,
-  });
-  s.fillCircle(W - 24, 24, 4.5, cardPal.accent, 1);
-  s.fillRoundedRect(18, 40, W - 36, 1.5, 0.75, "#1E293B", "#1E293B", 0.9);
-
-  if (opts.status && opts.status !== "ok") {
-    const title = opts.status === "no_cli" ? "INSTALL AGY" : opts.status === "no_auth" ? "RUN AGY TO LOGIN" : "LOADING QUOTA...";
-    drawText(s, title, W / 2, 92, 20, cardPal.textValue, { align: "center", weight: 0.17 });
-    return s.toPNG();
-  }
-
-  // Left Column: 5H Primary | Right Column: Weekly
-  const drawCol = (x0, colW, title, reset, pct, st) => {
-    const pal = PALETTES[st];
-    const round = pct != null ? Math.round(pct) : null;
-    const pctStr = round != null ? `${round}%` : "--%";
-
-    drawText(s, title, x0, 56, 15, "#94A3B8", { weight: 0.17 });
-    drawText(s, pctStr, x0 + colW, 52, 26, pal.textValue, { align: "right", weight: 0.17 });
-    drawProgressBar(s, x0, 92, colW, 20, pct, st, warnBelow, criticalBelow);
-    if (reset) {
-      drawText(s, `RST ${reset}`, x0, 132, 12.5, "#64748B", { weight: 0.15 });
-    }
-  };
-
-  drawCol(20, 162, "5H", opts.primaryReset, opts.primaryPct, pState);
-  s.fillRoundedRect(W / 2 - 0.75, 52, 1.5, 118, 0.75, "#1E293B", "#1E293B", 0.85);
-  drawCol(W / 2 + 14, 162, "WK", opts.weeklyReset, opts.weeklyPct, wState);
-
-  return s.toPNG();
-}
-
-/**
  * Generate static manifest icons (plugin icon, category icon, action icon)
  */
 function renderStaticIcon(size, variant = "plugin") {
@@ -1062,6 +981,5 @@ function renderStaticIcon(size, variant = "plugin") {
 
 module.exports = {
   renderUsageKeyCard,
-  renderWideUsageKeyCard,
   renderStaticIcon,
 };
