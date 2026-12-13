@@ -29,6 +29,23 @@
       ],
       "Tooltip": "Monitor Antigravity 5h and weekly quota limits on your Ulanzi key",
       "UUID": "com.ulanzi.ulanzideck.antigravityusage.monitor"
+    },
+    {
+      "Icon": "assets/action_icon.png",
+      "Name": "Antigravity Usage (Wide 2x1)",
+      "PropertyInspectorPath": "property-inspector/index.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$UA1"
+      },
+      "States": [
+        {
+          "Image": "assets/key_wide_default.png",
+          "Name": "Default"
+        }
+      ],
+      "Tooltip": "Monitor Antigravity quotas on the D200X 2x1 wide display",
+      "UUID": "com.ulanzi.ulanzideck.antigravityusage.wide"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { renderUsageKeyCard, renderStaticIcon } = require("../com.ulanzi.antigravityusage.ulanziPlugin/app/renderer");
+const { renderUsageKeyCard, renderWideUsageKeyCard, renderStaticIcon } = require("../com.ulanzi.antigravityusage.ulanziPlugin/app/renderer");
 
 const pluginRoot = path.resolve(__dirname, "../com.ulanzi.antigravityusage.ulanziPlugin");
 const assetsDir = path.join(pluginRoot, "assets");
@@ -14,6 +14,20 @@ fs.writeFileSync(path.join(assetsDir, "category_icon.png"), renderStaticIcon(56,
 fs.writeFileSync(path.join(assetsDir, "action_icon.png"), renderStaticIcon(56, "action"));
 fs.writeFileSync(path.join(assetsDir, "plugin_icon.png"), renderStaticIcon(196, "plugin"));
 fs.writeFileSync(path.join(assetsDir, "key_default.png"), renderStaticIcon(196, "plugin"));
+fs.writeFileSync(
+  path.join(assetsDir, "key_wide_default.png"),
+  renderWideUsageKeyCard({
+    status: "ok",
+    poolLabel: "GEMINI",
+    displayMode: "both",
+    primaryPct: 86,
+    primaryReset: "3H 40M",
+    weeklyPct: 72,
+    weeklyReset: "4D 12H",
+    warnBelow: 30,
+    criticalBelow: 10,
+  })
+);
 
 // Also generate preview samples for visual verification
 const previewDir = path.resolve(__dirname, "../previews");

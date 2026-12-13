@@ -4,11 +4,12 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { SimpleWebSocket } = require("./ws-client");
-const { renderUsageKeyCard } = require("./renderer");
+const { renderUsageKeyCard, renderWideUsageKeyCard } = require("./renderer");
 const { UsageProvider, formatResetCountdown } = require("./usage-provider");
 
 const PLUGIN_UUID = "com.ulanzi.ulanzideck.antigravityusage";
 const ACTION_UUID = "com.ulanzi.ulanzideck.antigravityusage.monitor";
+const WIDE_ACTION_UUID = "com.ulanzi.ulanzideck.antigravityusage.wide";
 
 const DEFAULT_SETTINGS = {
   displayMode: "both", // "both" | "primary" | "weekly"
@@ -134,35 +135,38 @@ class AntigravityUsageService {
       return;
     }
 
-    if (uuid && uuid !== ACTION_UUID && uuid !== PLUGIN_UUID) {
+    if (uuid && uuid !== ACTION_UUID && uuid !== WIDE_ACTION_UUID && uuid !== PLUGIN_UUID) {
       return;
     }
 
     if (cmd === "add") {
-      this.upsertInstance(key, actionid, param, false);
+      this.upsertInstance(key, actionid, param, false, uuid || ACTION_UUID);
     } else if (cmd === "paramfromplugin" || cmd === "paramfromapp") {
       const force = Boolean(param && param.forceRefreshAt);
-      this.upsertInstance(key, actionid, param, force);
-    } else if (cmd === "run" || cmd === "keydown") {
+      this.upsertInstance(key, actionid, param, force, uuid || ACTION_UUID);
+    } else if (cmd === "run" || cmd === "keydown" || cmd === "dialdown") {
       const id = this.makeInstanceKey(key, actionid);
       const inst = this.instances.get(id);
       if (inst) {
         this.refreshInstance(inst, true);
       } else {
-        this.upsertInstance(key, actionid, param, true);
+        this.upsertInstance(key, actionid, param, true, uuid || ACTION_UUID);
       }
     }
   }
 
-  upsertInstance(key, actionid, param, forceFetch) {
+  upsertInstance(key, actionid, param, forceFetch, actionUuid = ACTION_UUID) {
     if (key === undefined || actionid === undefined) return;
     const id = this.makeInstanceKey(key, actionid);
     const settings = this.normalizeSettings(param);
     let inst = this.instances.get(id);
 
     if (!inst) {
+      const isWide = actionUuid === WIDE_ACTION_UUID;
       inst = {
         id,
+        actionUuid,
+        isWide,
         safeFileId: crypto.createHash("md5").update(id).digest("hex").slice(0, 10),
         key,
         actionid,
@@ -173,8 +177,9 @@ class AntigravityUsageService {
         lastResult: null,
       };
       this.instances.set(id, inst);
+      const renderFn = isWide ? renderWideUsageKeyCard : renderUsageKeyCard;
       // Paint loading card immediately on initial add
-      this.pushCardToKey(inst, renderUsageKeyCard({
+      this.pushCardToKey(inst, renderFn({
         status: "loading",
         poolLabel: settings.modelPool === "claude" ? "CLAUDE" : "GEMINI",
         displayMode: settings.displayMode,
@@ -223,10 +228,11 @@ class AntigravityUsageService {
 
   renderInstance(inst, result, forcePush) {
     const { settings } = inst;
+    const renderFn = inst.isWide ? renderWideUsageKeyCard : renderUsageKeyCard;
     let pngBuf;
 
     if (!result || result.status !== "ok") {
-      pngBuf = renderUsageKeyCard({
+      pngBuf = renderFn({
         status: result ? result.status : "error",
         poolLabel: settings.modelPool === "claude" ? "CLAUDE" : "GEMINI",
         displayMode: settings.displayMode,
@@ -239,7 +245,7 @@ class AntigravityUsageService {
         settings.modelPool,
         settings.displayMode
       );
-      pngBuf = renderUsageKeyCard({
+      pngBuf = renderFn({
         status: "ok",
         poolLabel: pool.label,
         displayMode: settings.displayMode,
@@ -281,7 +287,7 @@ class AntigravityUsageService {
       param: {
         statelist: [
           {
-            uuid: ACTION_UUID,
+            uuid: inst.actionUuid || ACTION_UUID,
             actionid: inst.actionid,
             key: inst.key,
             type: 2,
