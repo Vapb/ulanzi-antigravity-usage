@@ -881,11 +881,11 @@ function renderUsageKeyCard(opts = {}) {
     overallState === "normal" ? 0.85 : 0.95
   );
 
-  // 2. Top Header Bar (Claude critter for CLAUDE, Antigravity logo for GEMINI)
+  // 2. Top Header Bar (Claude critter for CLAUDE, Gemini sparkle for GEMINI)
   if (poolLabel === "CLAUDE") {
     s.fillClaudeCritter(25, 24);
   } else {
-    s.fillAntigravityLogo(25, 24);
+    s.fillSparkle(25, 24, 8.5, cardPal.accent, 1);
   }
   drawText(s, poolLabel, 41, 16.5, 14.5, "#E2E8F0", {
     weight: 0.17,
