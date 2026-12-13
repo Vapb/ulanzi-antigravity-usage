@@ -34,10 +34,7 @@
       "Icon": "assets/action_icon.png",
       "Name": "Antigravity Usage (Wide 2x1)",
       "PropertyInspectorPath": "property-inspector/index.html",
-      "Controllers": ["Encoder"],
-      "Encoder": {
-        "layout": "$UA1"
-      },
+      "Controllers": ["Keypad"],
       "States": [
         {
           "Image": "assets/key_wide_default.png",
