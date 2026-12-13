@@ -211,6 +211,51 @@ class Surface {
     }
   }
 
+  fillAntigravityLogo(cx, cy) {
+    // Crisp Antigravity 'A' chevron with cyan-to-indigo gradient
+    const [r1, g1, b1] = parseHex("#38BDF8");
+    const [r2, g2, b2] = parseHex("#818CF8");
+    const minX = Math.max(0, Math.floor(cx - 10));
+    const maxX = Math.min(this.width - 1, Math.ceil(cx + 10));
+    const minY = Math.max(0, Math.floor(cy - 10));
+    const maxY = Math.min(this.height - 1, Math.ceil(cy + 10));
+    const segs = [
+      [cx, cy - 8.5, cx - 7, cy + 7.5],
+      [cx, cy - 8.5, cx + 7, cy + 7.5],
+      [cx - 3.6, cy + 2.2, cx + 3.6, cy + 2.2],
+    ];
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        let minD2 = Infinity;
+        for (const [x1, y1, x2, y2] of segs) {
+          const d2 = distToSegmentSq(px + 0.5, py + 0.5, x1, y1, x2, y2);
+          if (d2 < minD2) minD2 = d2;
+        }
+        const d = Math.sqrt(minD2) - 1.65;
+        const cov = clamp(0.5 - d, 0, 1);
+        if (cov > 0) {
+          const t = clamp((py - (cy - 8.5)) / 16, 0, 1);
+          this.blendPixel(px, py, lerp(r1, r2, t), lerp(g1, g2, t), lerp(b1, b2, t), cov);
+        }
+      }
+    }
+  }
+
+  fillClaudeCritter(cx, cy) {
+    // Claude pixel-critter mascot in terracotta (#E07A5F)
+    const c = "#E07A5F";
+    this.fillRoundedRect(cx - 7, cy - 5.5, 14, 9.5, 2.5, c, c, 1);
+    this.fillRoundedRect(cx - 9.5, cy - 2, 2.5, 4.5, 0.8, c, c, 1);
+    this.fillRoundedRect(cx + 7, cy - 2, 2.5, 4.5, 0.8, c, c, 1);
+    this.fillRoundedRect(cx - 5.5, cy + 4, 2, 3.5, 0.6, c, c, 1);
+    this.fillRoundedRect(cx - 2, cy + 4, 2, 3.5, 0.6, c, c, 1);
+    this.fillRoundedRect(cx + 0.5, cy + 4, 2, 3.5, 0.6, c, c, 1);
+    this.fillRoundedRect(cx + 3.5, cy + 4, 2, 3.5, 0.6, c, c, 1);
+    // Eyes
+    this.fillRoundedRect(cx - 4, cy - 2.5, 2, 2.5, 0.5, "#090E18", "#090E18", 1);
+    this.fillRoundedRect(cx + 2, cy - 2.5, 2, 2.5, 0.5, "#090E18", "#090E18", 1);
+  }
+
   strokeRoundedRect(x, y, w, h, radius, thickness, color, alpha = 1) {
     const r = Math.min(radius, w / 2, h / 2);
     const [cr, cg, cb] = parseHex(color);
@@ -836,9 +881,13 @@ function renderUsageKeyCard(opts = {}) {
     overallState === "normal" ? 0.85 : 0.95
   );
 
-  // 2. Top Header Bar (succinct pool name only: GEMINI / CLAUDE)
-  s.fillSparkle(24, 24, 8, cardPal.accent, 1);
-  drawText(s, poolLabel, 40, 16.5, 14.5, "#E2E8F0", {
+  // 2. Top Header Bar (Claude critter for CLAUDE, Antigravity logo for GEMINI)
+  if (poolLabel === "CLAUDE") {
+    s.fillClaudeCritter(25, 24);
+  } else {
+    s.fillAntigravityLogo(25, 24);
+  }
+  drawText(s, poolLabel, 41, 16.5, 14.5, "#E2E8F0", {
     weight: 0.17,
     tracking: 0.14,
   });
