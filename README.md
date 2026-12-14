@@ -91,6 +91,25 @@ npm run build:assets
 npm test
 ```
 
+### Architecture / Estrutura
+
+- `com.ulanzi.antigravityusage.ulanziPlugin/manifest.json` — Plugin metadata and action definition (`com.ulanzi.ulanzideck.antigravityusage.monitor`).
+- `app/index.js` — Main service connecting via WebSocket to Ulanzi Studio (`127.0.0.1:3906`), managing per-key instances, timers, and key press refreshes.
+- `app/ws-client.js` — Pure Node.js RFC-6455 WebSocket client.
+- `app/usage-provider.js` — Runs `agy usage --json` with a shared 10s cache across keys, formats reset countdowns, and selects the model pool.
+- `app/renderer.js` — Pure Node.js `196×196` PNG renderer (`zlib`, vector font, 3-zone capsules, Gemini sparkle, Claude mascot).
+- `property-inspector/index.html` — Configuration UI in Ulanzi Studio (`pt_PT.json` and `en.json`).
+- `scripts/generate-assets.js` & `scripts/verify-plugin.js` — Asset generator and unit/WebSocket integration tests.
+
+---
+
+## Troubleshooting
+
+- **Plugin doesn't appear in Ulanzi Studio**: Quit Ulanzi Studio completely from the system tray / menu bar and reopen it.
+- **`agy` not found / `CLI Error` on key**: Make sure `agy` is in your `PATH`, or set the full binary path in **CLI Path** inside the key's Property Inspector.
+
+---
+
 ## License
 
 MIT
