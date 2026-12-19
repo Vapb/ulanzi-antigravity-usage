@@ -202,7 +202,10 @@ class UsageProvider {
           timeout: 20000,
           windowsHide: true,
           maxBuffer: 1024 * 1024,
-          env: Object.assign({}, process.env, { NO_COLOR: "1" }),
+          // AGY_CLI_DISABLE_AUTO_UPDATE: otherwise `agy` periodically launches its
+          // background updater (`agy --bg-updater` -> `agy --version`), which gets a
+          // brand-new console that Windows Terminal shows as a flashing window.
+          env: Object.assign({}, process.env, { NO_COLOR: "1", AGY_CLI_DISABLE_AUTO_UPDATE: "1" }),
         },
         (err, stdout, stderr) => {
           this.inflight = null;
