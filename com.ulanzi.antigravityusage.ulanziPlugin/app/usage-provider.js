@@ -68,7 +68,7 @@ function classifyPoolKey(groupName) {
   const lower = String(groupName || "").toLowerCase();
   if (lower.includes("gemini")) return { key: "gemini", label: "GEMINI" };
   if (lower.includes("claude") || lower.includes("gpt") || lower.includes("3p") || lower.includes("external")) {
-    return { key: "claude", label: "CLAUDE" };
+    return { key: "claude", label: "CLAUDE EXT" };
   }
   const firstWord = String(groupName || "MODEL").trim().split(/\s+/)[0].toUpperCase().slice(0, 7);
   return { key: firstWord.toLowerCase(), label: firstWord || "MODEL" };
@@ -255,7 +255,7 @@ class UsageProvider {
   selectPool(pools, modelPool = "auto", displayMode = "both") {
     if (!Array.isArray(pools) || pools.length === 0) {
       return {
-        label: modelPool === "claude" ? "CLAUDE" : "GEMINI",
+        label: modelPool === "claude" ? "CLAUDE EXT" : "GEMINI",
         primaryPct: null,
         primaryResetIso: "",
         weeklyPct: null,

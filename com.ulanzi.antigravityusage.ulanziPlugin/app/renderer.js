@@ -826,7 +826,7 @@ function drawProgressBar(surface, x, y, w, h, pct, levelState, warnBelow = 30, c
  * Render the 196x196 Ulanzi D200X LCD Key Card
  * @param {object} opts
  *   status: "ok" | "loading" | "no_cli" | "no_auth" | "error"
- *   poolLabel: e.g. "GEMINI" | "CLAUDE" | "ALL"
+ *   poolLabel: e.g. "GEMINI" | "CLAUDE EXT" | "ALL"
  *   displayMode: "both" | "primary" | "weekly"
  *   primaryPct: number | null (0..100 remaining)
  *   primaryReset: string (e.g. "3H 42M")
@@ -882,7 +882,7 @@ function renderUsageKeyCard(opts = {}) {
   );
 
   // 2. Top Header Bar (Claude critter for CLAUDE, Gemini sparkle for GEMINI)
-  if (poolLabel === "CLAUDE") {
+  if (poolLabel === "CLAUDE EXT") {
     s.fillClaudeCritter(25, 24);
   } else {
     s.fillSparkle(25, 24, 8.5, cardPal.accent, 1);

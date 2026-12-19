@@ -53,7 +53,7 @@ fs.writeFileSync(
   path.join(previewDir, "preview_critical.png"),
   renderUsageKeyCard({
     status: "ok",
-    poolLabel: "CLAUDE",
+    poolLabel: "CLAUDE EXT",
     displayMode: "primary",
     primaryPct: 8,
     primaryReset: "28M",

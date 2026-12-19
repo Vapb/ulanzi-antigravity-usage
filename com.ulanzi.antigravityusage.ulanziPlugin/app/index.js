@@ -176,7 +176,7 @@ class AntigravityUsageService {
       // Paint loading card immediately on initial add
       this.pushCardToKey(inst, renderUsageKeyCard({
         status: "loading",
-        poolLabel: settings.modelPool === "claude" ? "CLAUDE" : "GEMINI",
+        poolLabel: settings.modelPool === "claude" ? "CLAUDE EXT" : "GEMINI",
         displayMode: settings.displayMode,
         warnBelow: settings.warnBelow,
         criticalBelow: settings.criticalBelow,
@@ -228,7 +228,7 @@ class AntigravityUsageService {
     if (!result || result.status !== "ok") {
       pngBuf = renderUsageKeyCard({
         status: result ? result.status : "error",
-        poolLabel: settings.modelPool === "claude" ? "CLAUDE" : "GEMINI",
+        poolLabel: settings.modelPool === "claude" ? "CLAUDE EXT" : "GEMINI",
         displayMode: settings.displayMode,
         warnBelow: settings.warnBelow,
         criticalBelow: settings.criticalBelow,
